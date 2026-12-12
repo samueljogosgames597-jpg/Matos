@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Matos RV</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matos RV">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04070d;--panel:#0a1220;--line:#16314a;--cy:#3ee6ff;--cy2:#1b9fb8;--am:#ffb347;--tx:#d8f3fa;--mut:#6f93a3;--user:#12304a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(#08121f,var(--bg))}
+.orb{position:relative;width:54px;height:54px;flex:none}
+.orb i{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--cy);animation:spin 3s linear infinite}
+.orb i:nth-child(2){inset:7px;border-top-color:transparent;border-bottom-color:var(--cy2);animation-duration:2s;animation-direction:reverse}
+.orb i:nth-child(3){inset:14px;border-top-color:transparent;border-left-color:var(--cy);animation-duration:1.4s}
+.orb b{position:absolute;inset:21px;border-radius:50%;background:var(--cy);box-shadow:0 0 14px var(--cy);animation:pulse 2.4s ease-in-out infinite}
+.orb.speaking b{animation-duration:.5s}
+.orb.thinking b{background:var(--am);box-shadow:0 0 16px var(--am)}
+.orb.listening b{background:#7dff9a;box-shadow:0 0 16px #7dff9a}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.7}}
+.tt{flex:1;min-width:0}
+h1{font:800 19px/1.1 Orbitron,system-ui,sans-serif;letter-spacing:.14em;color:var(--cy)}
+#status{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 11px;font-size:13px;flex:none}
+.pill.on{border-color:#7dff9a;color:#7dff9a}
+.pill.off{color:var(--mut)}
+</style>
+<header>
+  <div class="orb" id="orb"><i></i><i></i><i></i><b></b></div>
+  <div class="tt"><h1>MATOS RV</h1><span id="status">pronto</span></div>
+  <button class="pill off" id="escbtn" type="button" hidden>Escuta: off</button>
+  <button class="pill" id="cfgbtn" type="button">Ajustes</button>
+</header>
+
+<style>
+#log{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-top-left-radius:4px}
+.user{align-self:flex-end;background:var(--user);border-top-right-radius:4px}
+.nota{align-self:center;font-size:13px;color:var(--mut);text-align:center}
+a.lk{align-self:flex-start;display:inline-block;padding:9px 14px;border:1px solid var(--cy);border-radius:10px;color:var(--cy);text-decoration:none;font-weight:600}
+</style>
+<main id="log" aria-live="polite"></main>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 13px;font-size:14px;color:var(--mut)}
+form{display:flex;gap:8px;padding:8px 14px 12px;border-top:1px solid var(--line);background:var(--panel)}
+#inp{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:16px}
+#inp:focus{outline:2px solid var(--cy2);border-color:transparent}
+.rb{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--cy2);background:var(--bg);display:grid;place-items:center}
+.rb svg{width:22px;height:22px;fill:none;stroke:var(--cy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rb.on{background:#7dff9a;border-color:#7dff9a}
+.rb.on svg{stroke:#00220a}
+#env{background:var(--cy)}
+#env svg{stroke:#00262d}
+button:disabled{opacity:.45;cursor:default}
+</style>
+<div class="chips" id="chips"></div>
+<form id="f" autocomplete="off">
+  <input id="inp" placeholder="Fale ou escreva para o Matos…" enterkeyhint="send">
+  <button class="rb" id="mic" type="button" hidden aria-label="Falar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button class="rb" id="env" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg></button>
+</form>
+
+<style>
+#cfg{position:fixed;inset:0;background:rgba(4,7,13,.97);overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 22px 30px;display:none}
+#cfg.aberto{display:block}
+#cfg h2{font:800 20px Orbitron,system-ui,sans-serif;color:var(--cy);margin-bottom:14px}
+#cfg label{display:block;margin:16px 0 6px}
+#cfg input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
+#cfg p{color:var(--mut);font-size:13px;margin-top:6px}
+.btn{display:block;width:100%;margin-top:22px;padding:14px;border:0;border-radius:10px;background:var(--cy);color:#00262d;font-weight:800;font-size:16px}
+.btn2{background:none;border:1px solid var(--line);color:var(--mut);margin-top:10px;font-weight:600}
+</style>
+<div id="cfg">
+  <h2>Ajustes</h2>
+  <label for="chave">Chave da API da Anthropic</label>
+  <input id="chave" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="sk-ant-...">
+  <p>Crie em console.anthropic.com. Ela fica guardada só neste aparelho e vai direto para a Anthropic. Use uma chave com limite de gastos baixo.</p>
+  <label for="nome">Como te chamar</label>
+  <input id="nome" maxlength="20" placeholder="chefe">
+  <button class="btn" id="salvar" type="button">Salvar</button>
+  <button class="btn btn2" id="fechar" type="button">Fechar</button>
+  <button class="btn btn2" id="limpar" type="button">Apagar chave e anotações deste aparelho</button>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+const MODELO = "claude-sonnet-5-5";
+const DIAS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+const log = $("log"), orb = $("orb"), inp = $("inp"), env = $("env"), mic = $("mic"), escbtn = $("escbtn");
+
+let chave = store.get("matos_key", "") || "";
+let nome = store.get("matos_nome", "") || "";
+let notas = store.get("matos_notas", []);
+let historico = [], busy = false, falando = false;
+const chamar = () => nome || "chefe";
+
+/* ---------- ícone e manifesto (para a tela inicial) ---------- */
+function icone(n){
+  const c = document.createElement("canvas"); c.width = c.height = n;
+  const g = c.getContext("2d");
+  g.fillStyle = "#04070d"; g.fillRect(0, 0, n, n);
+  g.strokeStyle = "#3ee6ff"; g.lineWidth = n * .05; g.lineCap = "round";
+  [[.36, 0, 4.2], [.26, 1.2, 5.4], [.16, 2.4, 5.8]].forEach(([r, a, b]) => { g.beginPath(); g.arc(n/2, n/2, n*r, a, b); g.stroke(); });
+  g.fillStyle = "#3ee6ff"; g.shadowColor = "#3ee6ff"; g.shadowBlur = n * .08;
+  g.beginPath(); g.arc(n/2, n/2, n * .07, 0, 7); g.fill();
+  return c.toDataURL("image/png");
+}
+try {
+  const a = document.createElement("link"); a.rel = "apple-touch-icon"; a.href = icone(180); document.head.appendChild(a);
+  const m = {
+    name: "Matos RV", short_name: "Matos RV", display: "standalone",
+    background_color: "#04070d", theme_color: "#04070d", lang: "pt-BR",
+    start_url: location.href.split("#")[0],
+    icons: [{ src: icone(192), sizes: "192x192", type: "image/png" }, { src: icone(512), sizes: "512x512", type: "image/png" }]
+  };
+  const l = document.createElement("link"); l.rel = "manifest";
+  l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" }));
+  document.head.appendChild(l);
+} catch {}
+
+/* ---------- interface ---------- */
+function orbEstado(){
+  orb.classList.toggle("speaking", falando);
+  orb.classList.toggle("thinking", busy && !falando);
+  orb.classList.toggle("listening", ouvindo && !busy && !falando);
+}
+function setStatus(t){ $("status").textContent = t; }
+function statusBase(){ setStatus(busy ? "pensando…" : falando ? "falando…" : ouvindo ? "ouvindo…" : "online"); orbEstado(); }
+function add(cls, text){
+  const d = document.createElement("div");
+  d.className = "m " + cls; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function aviso(text){
+  const d = document.createElement("div");
+  d.className = "nota"; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function addLink(rotulo, url){
+  if (!url.startsWith("https://")) return false;
+  const a = document.createElement("a");
+  a.className = "lk"; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+  a.textContent = rotulo; log.appendChild(a); log.scrollTop = log.scrollHeight; return true;
+}
+
+/* ---------- voz de saída ---------- */
+function dizer(texto){
+  if (!("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "pt-BR"; u.rate = 1.02;
+    const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang));
+    if (v) u.voice = v;
+    u.onstart = () => { falando = true; if (rec) { try { rec.abort(); } catch {} } statusBase(); };
+    const fim = () => { falando = false; statusBase(); if (quer && modoRec === "wake") setTimeout(abrirRec, 350); };
+    u.onend = fim; u.onerror = fim;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+/* ---------- voz de entrada ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, quer = false, modoRec = "uma", ouvindo = false, ativoAte = 0, wl = null;
+const SAIR = /\b(tchau|desligar|encerrar|pode parar)\b/i;
+const CHAMADO = /mat+os|matus|mattus|mato\s?rv/i;
+
+async function manterTela(on){
+  try {
+    if (on && navigator.wakeLock) wl = await navigator.wakeLock.request("screen");
+    else if (wl) { await wl.release(); wl = null; }
+  } catch {}
+}
+function tratar(texto){
+  texto = (texto || "").trim();
+  if (!texto) return;
+  if (modoRec === "uma") { enviar(texto); return; }
+  const chamado = CHAMADO.test(texto);
+  if (!chamado && Date.now() > ativoAte) return;      // conversa alheia: ignora
+  if (chamado && SAIR.test(texto)) { pararRec(); aviso("Escuta desligada."); return; }
+  const limpo = texto.replace(CHAMADO, "").replace(/^[\s,.!?-]+/, "").trim();
+  ativoAte = Date.now() + 40000;
+  if (!limpo) { const r = "Pois não, " + chamar() + "?"; add("bot", r); dizer(r); return; }
+  enviar(limpo);
+}
+function abrirRec(){
+  if (!quer || falando || rec || !SR) return;
+  const r = new SR();
+  r.lang = "pt-BR"; r.interimResults = true; r.continuous = modoRec === "wake";
+  r.onstart = () => { ouvindo = true; statusBase(); };
+  r.onresult = e => {
+    let parcial = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) tratar(res[0].transcript); else parcial += res[0].transcript;
+    }
+    if (parcial) setStatus("ouvindo: " + parcial.slice(-34));
+  };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { quer = false; aviso("Microfone bloqueado. Libere nas permissões do navegador para este site."); }
+    else if (e.error === "network") { quer = false; aviso("O reconhecimento de voz precisa de internet."); }
+    else if (e.error === "language-not-supported") { quer = false; aviso("Este navegador não reconhece português por voz."); }
+  };
+  r.onend = () => {
+    ouvindo = false; if (rec === r) rec = null; statusBase();
+    if (quer && modoRec === "wake" && !falando) setTimeout(abrirRec, 400);
+    else if (modoRec === "uma") quer = false;
+    atualizarBotoes();
+  };
+  rec = r;
+  try { r.start(); } catch { rec = null; }
+}
+function pararRec(){
+  quer = false; manterTela(false);
+  const r = rec; rec = null; ouvindo = false;
+  if (r) { try { r.abort(); } catch {} }
+  statusBase(); atualizarBotoes();
+}
+function atualizarBotoes(){
+  mic.classList.toggle("on", quer && modoRec === "uma");
+  escbtn.textContent = "Escuta: " + (quer && modoRec === "wake" ? "on" : "off");
+  escbtn.classList.toggle("on", quer && modoRec === "wake");
+  escbtn.classList.toggle("off", !(quer && modoRec === "wake"));
+}
+if (SR) {
+  mic.hidden = false; escbtn.hidden = false;
+  mic.onclick = () => {
+    if (quer && modoRec === "uma") { pararRec(); return; }
+    pararRec(); try { speechSynthesis.cancel(); } catch {}
+    modoRec = "uma"; quer = true; abrirRec(); atualizarBotoes();
+  };
+  escbtn.onclick = () => {
+    if (quer && modoRec === "wake") { pararRec(); return; }
+    pararRec();
+    modoRec = "wake"; quer = true; ativoAte = 0; manterTela(true); abrirRec(); atualizarBotoes();
+    aviso("Escuta ligada. Diga \"Matos\" e o que precisa. Mantenha a tela ligada e este app aberto.");
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && quer && modoRec === "wake") { manterTela(true); abrirRec(); }
+  });
+} else {
+  aviso("Este navegador não tem reconhecimento de voz. Use o microfone do teclado do celular.");
+}
+
+/* ---------- ferramentas ---------- */
+const FERRAMENTAS = [
+  { name: "hora_atual", description: "Data e hora atuais do aparelho do usuário.", input_schema: { type: "object", properties: {} } },
+  { name: "abrir_link", description: "Cria um botão para o usuário tocar e abrir um site.",
+    input_schema: { type: "object", properties: { url: { type: "string" }, rotulo: { type: "string" } }, required: ["url"] } },
+  { name: "pesquisar_google", description: "Cria um botão que abre uma pesquisa no Google.",
+    input_schema: { type: "object", properties: { consulta: { type: "string" } }, required: ["consulta"] } },
+  { name: "tocar_youtube", description: "Cria um botão que abre uma busca no YouTube (música, vídeo).",
+    input_schema: { type: "object", properties: { busca: { type: "string" } }, required: ["busca"] } },
+  { name: "anotar", description: "Salva uma anotação ou lembrete do usuário neste aparelho.",
+    input_schema: { type: "object", properties: { texto: { type: "string" } }, required: ["texto"] } },
+  { name: "ler_notas", description: "Lê as últimas anotações salvas.", input_schema: { type: "object", properties: {} } },
+  { name: "definir_timer", description: "Define um timer; avisa em voz alta e vibra ao terminar, só com o app aberto.",
+    input_schema: { type: "object", properties: { segundos: { type: "integer", minimum: 1, maximum: 7200 }, rotulo: { type: "string" } }, required: ["segundos"] } }
+];
+function executar(n, a){
+  try {
+    if (n === "hora_atual") return new Date().toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" });
+    if (n === "abrir_link") {
+      let u = String(a.url || "").trim();
+      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      u = u.replace(/^http:\/\//i, "https://");
+      const host = new URL(u).hostname;
+      addLink(a.rotulo || "Abrir " + host, u);
+      return "Botão criado. O usuário precisa tocar nele para abrir.";
+    }
+    if (n === "pesquisar_google") {
+      addLink("Pesquisar: " + a.consulta, "https://www.google.com/search?q=" + encodeURIComponent(a.consulta));
+      return "Botão criado. O usuário precisa tocar nele.";
+    }
+    if (n === "tocar_youtube") {
+      addLink("YouTube: " + a.busca, "https://www.youtube.com/results?search_query=" + encodeURIComponent(a.busca));
+      return "Botão criado. O usuário precisa tocar nele.";
+    }
+    if (n === "anotar") {
+      notas.push({ t: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), texto: String(a.texto) });
+      notas = notas.slice(-100); store.set("matos_notas", notas);
+      return "Anotação salva.";
+    }
+    if (n === "ler_notas") return notas.length ? notas.slice(-15).map(x => `[${x.t}] ${x.texto}`).join("\n") : "Nenhuma anotação ainda.";
+    if (n === "definir_timer") {
+      const s = Math.max(1, Math.min(7200, Math.round(Number(a.segundos) || 0)));
+      setTimeout(() => {
+        const m = chamar().replace(/^./, c => c.toUpperCase()) + ", o timer " + (a.rotulo || "") + " terminou.";
+        add("bot", m); dizer(m);
+        try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
+      }, s * 1000);
+      return `Timer de ${s} segundos definido. Só toca com o app aberto.`;
+    }
+    return "Ferramenta desconhecida.";
+  } catch (e) { return "Erro: " + e.message; }
+}
+
+/* ---------- conversa com a IA ---------- */
+function persona(){
+  const d = new Date();
+  const agora = `${DIAS[d.getDay()]}, ${d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`;
+  return `Você é o Matos RV, assistente pessoal de IA no estilo do Jarvis: elegante, eficiente, leal, com humor seco e sutil. Fala português do Brasil. Chame o usuário de "${chamar()}".
+Suas respostas são faladas em voz alta no celular: seja curto (1 a 3 frases), sem markdown, sem listas, sem emojis. Só se estenda se pedirem.
+Use as ferramentas quando ajudarem (links, pesquisa, YouTube, anotações, timers). Links viram botões que o usuário precisa tocar; avise isso em poucas palavras. Depois de usar uma ferramenta, confirme em uma frase.
+Você não controla o celular nem outros apps; se não tiver ferramenta para algo, diga com honestidade.
+Data e hora agora: ${agora}.`;
+}
+async function chamarClaude(msgs){
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": chave,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: MODELO, max_tokens: 1024, system: persona(), tools: FERRAMENTAS, messages: msgs })
+  });
+  if (!res.ok) {
+    if (res.status === 401) throw new Error("Chave de API inválida. Abra os Ajustes e confira.");
+    if (res.status === 429) throw new Error("Muitas mensagens seguidas. Espere um pouco.");
+    if (res.status === 400 || res.status === 402) throw new Error("A API recusou o pedido. Veja se a sua conta tem crédito.");
+    throw new Error("Erro " + res.status + " ao falar com a IA.");
+  }
+  return res.json();
+}
+function aparar(){
+  while (historico.length > 40) {
+    historico.shift();
+    while (historico.length && !(historico[0].role === "user" && typeof historico[0].content === "string")) historico.shift();
+  }
+}
+async function enviar(texto){
+  texto = (texto || "").trim();
+  if (!texto || busy) return;
+  if (!chave) { abrirAjustes(); return; }
+  busy = true; env.disabled = true; statusBase();
+  add("user", texto);
+  const base = historico.length;
+  historico.push({ role: "user", content: texto });
+  try {
+    for (let i = 0; i < 6; i++) {
+      const data = await chamarClaude(historico);
+      historico.push({ role: "assistant", content: data.content });
+      if (data.stop_reason !== "tool_use") {
+        const txt = data.content.filter(b => b.type === "text").map(b => b.text).join("").trim() || "Feito, " + chamar() + ".";
+        add("bot", txt); dizer(txt); aparar();
+        break;
+      }
+      const resultados = data.content.filter(b => b.type === "tool_use")
+        .map(b => ({ type: "tool_result", tool_use_id: b.id, content: executar(b.name, b.input) }));
+      historico.push({ role: "user", content: resultados });
+    }
+  } catch (e) {
+    historico.length = base;
+    aviso(e instanceof TypeError ? "Sem conexão com a internet." : (e.message || "Não consegui falar com a IA."));
+  } finally {
+    busy = false; env.disabled = false; statusBase();
+  }
+}
+$("f").addEventListener("submit", e => { e.preventDefault(); const t = inp.value; inp.value = ""; enviar(t); });
+["Que horas são?", "Timer de 5 minutos", "Toca uma música no YouTube", "Anota: comprar pão", "Lê minhas notas"].forEach(t => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+  b.onclick = () => enviar(t); $("chips").appendChild(b);
+});
+
+/* ---------- ajustes ---------- */
+function abrirAjustes(){ $("nome").value = nome; $("chave").value = ""; $("chave").placeholder = chave ? "já salva (cole outra para trocar)" : "sk-ant-..."; $("cfg").classList.add("aberto"); }
+$("cfgbtn").onclick = abrirAjustes;
+$("fechar").onclick = () => $("cfg").classList.remove("aberto");
+$("salvar").onclick = () => {
+  const k = $("chave").value.trim();
+  if (k) { chave = k; store.set("matos_key", k); }
+  nome = $("nome").value.trim(); store.set("matos_nome", nome);
+  $("cfg").classList.remove("aberto");
+  if (chave) aviso("Salvo. Pode falar com o Matos.");
+};
+$("limpar").onclick = () => {
+  chave = ""; notas = []; historico = [];
+  store.del("matos_key"); store.del("matos_notas");
+  $("cfg").classList.remove("aberto"); aviso("Chave e anotações apagadas deste aparelho.");
+};
+
+aviso("Matos RV online.");
+if (!chave) { aviso("Falta só a sua chave da API. Abra os Ajustes."); abrirAjustes(); }
+</script>
+</body>
+</html>
